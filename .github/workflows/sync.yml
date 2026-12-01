@@ -1,10 +1,10 @@
 name: Sync Svitlobot Schedule
 
 on:
+  push:
   schedule:
-    # Запуск каждые 15 минут круглосуточно
     - cron: "*/15 * * * *"
-  workflow_dispatch: # Позволяет запускать вручную одной кнопкой для проверки
+  workflow_dispatch:
 
 jobs:
   sync:
