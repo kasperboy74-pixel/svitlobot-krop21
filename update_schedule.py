@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
-CHANNEL_USERNAME = "svitlobot_krop21"
+CHANNEL_USERNAME = "SvitloKropyvnytskyiMisto"
 QUEUE = "2.1"
 CHANNEL_KEY = os.environ["CHANNEL_KEY"].strip()
 KYIV_TZ = ZoneInfo("Europe/Kyiv")
