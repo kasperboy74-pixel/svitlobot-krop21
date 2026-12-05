@@ -15,7 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { buildRegionJson, epochToDate, kyivToday } from './lib/convert.mjs';
 import { compareSchedules, readJsonIfPresent, scheduleDiffPath } from './lib/schedule-diff.mjs';
 import { startStaticServer, renderPage } from './lib/renderer.mjs';
-import { sendImages, sendPhoto, editPhoto, pinMessage } from './lib/telegram.mjs';
+import { sendImages, sendPhoto, editPhoto, editCaption, pinMessage } from './lib/telegram.mjs';
+import { buildGroupCaption, escapeHtml } from './lib/caption.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -84,6 +85,7 @@ const cfg = {
   // edit — один пост, картинка в нём заменяется; new — каждый раз новый пост
   postMode: (process.env.POST_MODE || 'edit').trim() === 'new' ? 'new' : 'edit',
   pin: /^(1|true|yes)$/i.test(process.env.PIN || ''),
+  captionGroup: (process.env.CAPTION_GROUP || '').trim() || null,
 };
 const dryRun = !!args['dry-run'];
 const force = !!args.force;
@@ -105,17 +107,54 @@ const current = buildRegionJson({
 const lastSent = await readJsonIfPresent(sentPath);
 const changed = lastSent?.contentHash !== current.meta.contentHash
   || lastSent?.attentionHash !== current.meta.attentionHash;
-if (!changed && !force && !dryRun) {
-  console.log('[OK] График не изменился — ничего не отправляю (используйте --force, чтобы отправить всё равно)');
-  process.exit(0);
-}
-
 // Отметки «+ добавлено / − отменено» относительно последней опубликованной версии.
 // Пока отправка не прошла, всё пишется во временную папку out/render,
 // а в data/ попадает только после успешной публикации.
 const diffPath = scheduleDiffPath(dataDir, cfg.regionId);
 const savedDiff = (await readJsonIfPresent(diffPath)) || {};
 const diff = previous ? compareSchedules(previous, current, savedDiff) : {};
+
+// ---------- подпись ----------
+const today = kyivToday();
+const days = Object.keys(current.fact.data).map(e => ({ epoch: e, date: epochToDate(e) }));
+// Подпись как у СвітлоБота — когда публикуется карточка одной очереди
+const captionGroup = cfg.captionGroup
+  || (cfg.send.includes('cards') && cfg.cardGroups.length === 1 && cfg.cardGroups[0] !== 'all' ? cfg.cardGroups[0] : null);
+let caption;
+if (captionGroup) {
+  caption = buildGroupCaption({
+    data: current, gpvKey: `GPV${captionGroup.replace(/^GPV/i, '')}`, today,
+    title: cfg.captionTitle || 'Розклад:', attention: current.attention,
+  });
+} else {
+  const dayNames = days.map(d => d.date === today ? 'сьогодні' : 'завтра').join(' і ');
+  caption = [
+    escapeHtml(cfg.captionTitle || `⚡️ Графік відключень (${cfg.regionName})`),
+    `На ${dayNames}. Оновлено: ${escapeHtml(current.fact.update)}`,
+    current.attention ? `\n${escapeHtml(current.attention)}` : null,
+  ].filter(Boolean).join('\n').slice(0, 1024);
+}
+
+// График тот же, но изменилась подпись (закончилось отключение — его надо зачеркнуть):
+// меняем только подпись, картинку не трогаем
+if (!changed && !force && !dryRun) {
+  const saved = await readJsonIfPresent(messagePath);
+  if (cfg.postMode === 'edit' && saved?.messageId && lastSent?.caption !== caption) {
+    try {
+      const r = await editCaption({ token: cfg.token, chatId: cfg.chatId, messageId: saved.messageId, caption });
+      if (r !== 'missing') {
+        await writeFile(sentPath, JSON.stringify({ ...lastSent, caption, at: new Date().toISOString() }, null, 2));
+        console.log(`[OK] Telegram: подпись поста #${saved.messageId} обновлена`);
+        process.exit(0);
+      }
+    } catch (e) {
+      console.error(`[ERROR] Не удалось обновить подпись: ${e.message}`);
+      process.exit(1);
+    }
+  }
+  console.log('[OK] График не изменился — ничего не отправляю (используйте --force, чтобы отправить всё равно)');
+  process.exit(0);
+}
 
 // ---------- рендер ----------
 const { chromium } = await import('playwright');
@@ -128,8 +167,6 @@ await mkdir(path.join(renderDir, 'schedule-diffs'), { recursive: true });
 await writeFile(renderJson, JSON.stringify(current, null, 2));
 await writeFile(scheduleDiffPath(renderDir, cfg.regionId), JSON.stringify(diff, null, 2));
 
-const today = kyivToday();
-const days = Object.keys(current.fact.data).map(e => ({ epoch: e, date: epochToDate(e) }));
 const images = [];
 
 async function combineImages(browser, files, out) {
@@ -193,14 +230,6 @@ try {
 }
 
 // ---------- отправка ----------
-const title = cfg.captionTitle || `⚡️ Графік відключень (${cfg.regionName})`;
-const dayNames = days.map(d => d.date === today ? 'сьогодні' : 'завтра').join(' і ');
-const caption = [
-  title,
-  `На ${dayNames}. Оновлено: ${current.fact.update}`,
-  current.attention ? `\n${current.attention}` : null,
-].filter(Boolean).join('\n').slice(0, 1024);
-
 if (dryRun) {
   console.log(`[DRY-RUN] Картинки в ${path.relative(root, outDir)}/ (состояние не сохранено), подпись:\n${caption}`);
   process.exit(0);
@@ -245,6 +274,7 @@ await writeFile(diffPath, JSON.stringify(diff, null, 2));
 await writeFile(sentPath, JSON.stringify({
   contentHash: current.meta.contentHash,
   attentionHash: current.meta.attentionHash,
+  caption,
   at: new Date().toISOString(),
 }, null, 2));
 console.log(`[OK] Telegram: ${report}`);
