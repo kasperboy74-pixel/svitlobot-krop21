@@ -77,8 +77,8 @@ jobs:
           REGION_NAME: "Кіровоградська обл."
           POST_MODE: edit        # edit — один пост, картинка в нём меняется; new — каждый раз новый пост
           PIN: "true"            # закрепить пост в канале (нужно право «Закреплять сообщения»)
-          SEND: overview         # overview — все очереди; cards — карточки очередей; overview,cards — обе
-          CARD_GROUPS: all       # для cards: all или, например, 2.1
+          SEND: cards
+          CARD_GROUPS: "2.1"
         run: node publish.mjs --in parsed.json
 
       - name: Save published state
