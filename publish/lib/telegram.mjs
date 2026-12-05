@@ -24,7 +24,7 @@ export async function sendImages({ token, chatId, threadId, files, caption }) {
     const form = new FormData();
     form.append('chat_id', String(chatId));
     if (threadId) form.append('message_thread_id', String(threadId));
-    if (caption) form.append('caption', caption);
+    if (caption) { form.append('caption', caption); form.append('parse_mode', 'HTML'); }
     form.append('photo', await blobOf(files[0]), path.basename(files[0]));
     return call(token, 'sendPhoto', form);
   }
@@ -39,7 +39,7 @@ export async function sendImages({ token, chatId, threadId, files, caption }) {
       const name = `file${j}`;
       form.append(name, await blobOf(chunk[j]), path.basename(chunk[j]));
       const item = { type: 'photo', media: `attach://${name}` };
-      if (i === 0 && j === 0 && caption) item.caption = caption;
+      if (i === 0 && j === 0 && caption) { item.caption = caption; item.parse_mode = 'HTML'; }
       media.push(item);
     }
     // Альбом из одной картинки Telegram не принимает
@@ -62,7 +62,7 @@ export async function sendPhoto({ token, chatId, threadId, file, caption }) {
   const form = new FormData();
   form.append('chat_id', String(chatId));
   if (threadId) form.append('message_thread_id', String(threadId));
-  if (caption) form.append('caption', caption);
+  if (caption) { form.append('caption', caption); form.append('parse_mode', 'HTML'); }
   form.append('photo', await blobOf(file), path.basename(file));
   return call(token, 'sendPhoto', form); // -> Message (есть message_id)
 }
@@ -77,7 +77,7 @@ export async function editPhoto({ token, chatId, messageId, file, caption }) {
   form.append('message_id', String(messageId));
   form.append('photo', await blobOf(file), path.basename(file));
   const media = { type: 'photo', media: 'attach://photo' };
-  if (caption) media.caption = caption;
+  if (caption) { media.caption = caption; media.parse_mode = 'HTML'; }
   form.append('media', JSON.stringify(media));
   try {
     await call(token, 'editMessageMedia', form);
@@ -99,5 +99,23 @@ export async function pinMessage({ token, chatId, messageId }) {
     await call(token, 'pinChatMessage', form);
   } catch (e) {
     console.warn(`[WARN] Не удалось закрепить пост (нужно право «Закреплять сообщения»): ${e.message}`);
+  }
+}
+
+/** Меняет только подпись поста. 'edited' | 'same' | 'missing' */
+export async function editCaption({ token, chatId, messageId, caption }) {
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('message_id', String(messageId));
+  form.append('caption', caption);
+  form.append('parse_mode', 'HTML');
+  try {
+    await call(token, 'editMessageCaption', form);
+    return 'edited';
+  } catch (e) {
+    const msg = String(e.message);
+    if (/message is not modified/i.test(msg)) return 'same';
+    if (/message to edit not found|MESSAGE_ID_INVALID|message can't be edited/i.test(msg)) return 'missing';
+    throw e;
   }
 }
