@@ -119,3 +119,14 @@ export async function editCaption({ token, chatId, messageId, caption }) {
     throw e;
   }
 }
+
+export async function unpinMessage({ token, chatId, messageId }) {
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('message_id', String(messageId));
+  try {
+    await call(token, 'unpinChatMessage', form);
+  } catch (e) {
+    console.warn(`[WARN] Не удалось открепить прошлый пост: ${e.message}`);
+  }
+}

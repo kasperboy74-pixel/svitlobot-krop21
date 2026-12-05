@@ -144,6 +144,7 @@ export function buildRegionJson({ input, previous, regionId, regionName, groups,
   const allGroups = new Set((groups && groups.length ? groups : []).map(groupKey));
 
   for (const [date, groupMap] of Object.entries(inputDays)) {
+    if (date < today) continue; // прошедшие дни молча пропускаем
     if (date !== today && date !== tomorrow) {
       console.warn(`[WARN] Пропускаю ${date}: показываются только сегодня (${today}) и завтра (${tomorrow})`);
       continue;

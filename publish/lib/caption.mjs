@@ -29,6 +29,12 @@ export function outageIntervals(hours) {
   return res;
 }
 
+export function dayLabel(date, today) {
+  if (date === today) return 'на сьогодні';
+  if (date > today) return 'на завтра';
+  return '';
+}
+
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const dur = m => `${Number.isInteger(m / 60) ? m / 60 : (m / 60).toFixed(1)} год.`;
 
@@ -53,15 +59,17 @@ export function buildGroupCaption({ data, gpvKey, today, now = new Date(), title
     const date = epochToDate(epoch);
     const [y, m, d] = date.split('-');
     const weekday = WEEKDAYS[new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay()];
-    const label = date === today ? 'на сьогодні' : 'на завтра';
-    lines.push(`🗓 <b>${label}, ${d}.${m}.${y} (${weekday}):</b>`);
+    const label = dayLabel(date, today);
+    lines.push(`🗓 <b>${label ? `${label}, ` : ''}${d}.${m}.${y} (${weekday}):</b>`);
     const intervals = outageIntervals(data.fact.data[epoch]?.[gpvKey]);
     if (!intervals.length) {
       lines.push('Відключень не заплановано ✅');
     }
     for (const [s, e] of intervals) {
       const text = `${hhmm(s)} - ${hhmm(e)} (${dur(e - s)})`;
-      lines.push(date === today && e <= nowMin ? `<s>${text}</s>` : text);
+      // Зачёркнуто: уже закончилось (для прошлых дней — всё)
+      const past = date < today || (date === today && e <= nowMin);
+      lines.push(past ? `<s>${text}</s>` : text);
     }
     lines.push('');
   }
