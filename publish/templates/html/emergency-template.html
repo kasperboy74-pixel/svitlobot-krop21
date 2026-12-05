@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Графік можливих відключень — Аварійні (сьогодні/завтра)</title>
+  <link rel="stylesheet" href="schedule-shared.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Графік відключень:</h1>
+    <p class="muted" id="lastUpdated"></p>
+    <div class="panel table-wrap">
+      <table id="today"></table>
+    </div>
+    <div class="legend" aria-label="Легенда">
+      <div class="legend-item"><span class="legend-box state-yes" title="Світло є"></span> Світло є</div>
+      <div class="legend-item"><span class="legend-box state-no" title="Світла нема"><img class="cell-icon" src="icons/no.svg" width="20" height="20" alt="" aria-hidden="true"></span> Світла нема</div>
+      <div class="legend-item"><span class="legend-box state-mfirst" title="Світла можливо не буде перші 30 хв"><img class="cell-icon" src="icons/nfirst.svg" width="20" height="20" alt="" aria-hidden="true"></span> Перші 30 хв.</div>
+      <div class="legend-item"><span class="legend-box state-msecond" title="Світла можливо не буде другі 30 хв"><img class="cell-icon" src="icons/nsecond.svg" width="20" height="20" alt="" aria-hidden="true"></span> Другі 30 хв.</div>
+    </div>
+<!--    <p class="muted hash" id="meta"></p>-->
+  </div>
+  <script src="schedule-shared.js"></script>
+  <script>
+    Schedule.scheduleInit({ mode: 'emergency' });
+  </script>
+</body>
+</html>
