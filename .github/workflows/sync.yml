@@ -6,6 +6,15 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
+# Нужно, чтобы сохранять в репозиторий номер поста и последний опубликованный график
+permissions:
+  contents: write
+
+# Запуски не пересекаются
+concurrency:
+  group: svitlo-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -21,7 +30,67 @@ jobs:
       - name: Install dependencies
         run: pip install requests beautifulsoup4
 
+      # 1. Как было: расписание очереди 2.1 в СвітлоБоті
       - name: Run schedule sync
         env:
           CHANNEL_KEY: ${{ secrets.CHANNEL_KEY }}
         run: python update_schedule.py
+
+      # 2. Новое: картинка графика в Telegram-канал.
+      #    !cancelled() — выполняется, даже если шаг выше упал (например, API СвітлоБота недоступен)
+      - name: Read schedules for all queues
+        id: export
+        if: ${{ !cancelled() }}
+        run: |
+          python export_schedule.py publish/parsed.json
+          if [ -f publish/parsed.json ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up Node.js
+        if: ${{ !cancelled() && steps.export.outputs.found == 'true' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: publish/package-lock.json
+
+      - name: Install Node dependencies
+        if: ${{ !cancelled() && steps.export.outputs.found == 'true' }}
+        working-directory: publish
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          npm ci
+          # На раннерах GitHub Chrome уже установлен; если вдруг нет — ставим Chromium
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "CHROME_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      # Если график не изменился — скрипт сразу завершится, ничего не публикуя
+      - name: Publish to Telegram
+        if: ${{ !cancelled() && steps.export.outputs.found == 'true' }}
+        working-directory: publish
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REGION_NAME: "Кіровоградська обл."
+          POST_MODE: edit        # edit — один пост, картинка в нём меняется; new — каждый раз новый пост
+          PIN: "true"            # закрепить пост в канале (нужно право «Закреплять сообщения»)
+          SEND: overview         # overview — все очереди; cards — карточки очередей; overview,cards — обе
+          CARD_GROUPS: all       # для cards: all или, например, 2.1
+        run: node publish.mjs --in parsed.json
+
+      - name: Save published state
+        if: ${{ !cancelled() && steps.export.outputs.found == 'true' }}
+        run: |
+          git add publish/data publish/state 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "График не менялся — сохранять нечего"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Published schedule state [skip ci]"
+          git pull --rebase
+          git push
