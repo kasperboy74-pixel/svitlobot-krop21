@@ -1,22 +1,28 @@
 #!/usr/bin/env node
-// Берёт JSON от вашего парсера, рисует графики в стиле ДТЭК и отправляет в Telegram.
+// Берёт JSON от вашего парсера, рисует графики в стиле ДТЭК и публикует в Telegram.
 //
-// Примеры:
-//   node publish.mjs --in parsed.json              # собрать, нарисовать, отправить (если график изменился)
-//   node publish.mjs --in parsed.json --dry-run    # только нарисовать картинки в out/, ничего не отправлять
-//   node publish.mjs --in parsed.json --force      # отправить даже если график не изменился
+//   node publish.mjs --in parsed.json              # опубликовать то, что изменилось
+//   node publish.mjs --in parsed.json --dry-run    # только нарисовать картинки в out/
+//   node publish.mjs --in parsed.json --force      # перерисовать посты даже без изменений
 //   cat parsed.json | node publish.mjs --in -      # вход из stdin
 //
-// Настройки — в файле .env (см. .env.example) или в переменных окружения.
+// Режимы (POST_MODE):
+//   daily — свой пост на каждый день (по умолчанию). Пост дня обновляется при изменениях,
+//           график на завтра выходит новым постом, посты прошлых дней остаются в канале.
+//   edit  — один пост на всё, картинка в нём заменяется.
+//   new   — при каждом изменении новый пост.
+//
+// Настройки — в .env (см. .env.example) или в переменных окружения.
 
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildRegionJson, epochToDate, kyivToday } from './lib/convert.mjs';
 import { compareSchedules, readJsonIfPresent, scheduleDiffPath } from './lib/schedule-diff.mjs';
 import { startStaticServer, renderPage } from './lib/renderer.mjs';
-import { sendImages, sendPhoto, editPhoto, editCaption, pinMessage } from './lib/telegram.mjs';
-import { buildGroupCaption, escapeHtml } from './lib/caption.mjs';
+import { sendImages, sendPhoto, editPhoto, editCaption, pinMessage, unpinMessage } from './lib/telegram.mjs';
+import { buildGroupCaption, dayLabel, escapeHtml } from './lib/caption.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -56,19 +62,19 @@ async function readInput(src) {
   return JSON.parse(await readFile(path.resolve(src), 'utf8'));
 }
 
-function list(v, def) {
+const list = (v, def) => {
   const s = (v ?? def ?? '').trim();
   return s ? s.split(',').map(x => x.trim()).filter(Boolean) : [];
-}
+};
+const gpvFile = key => key.replace(/^GPV(\d+)\.(\d+)$/, 'gpv-$1-$2');
+const toGpv = g => `GPV${String(g).replace(/^GPV/i, '')}`;
+const sha = obj => createHash('sha256').update(JSON.stringify(obj)).digest('hex');
+const save = (file, obj) => writeFile(file, JSON.stringify(obj, null, 2));
 
-function gpvFile(key) {
-  return key.replace(/^GPV(\d+)\.(\d+)$/, 'gpv-$1-$2');
-}
-
-// ---------- main ----------
 await loadDotEnv(path.join(root, '.env'));
 const args = parseArgs(process.argv);
 
+const MODES = ['daily', 'edit', 'new'];
 const cfg = {
   regionId: process.env.REGION_ID || 'kirovohrad',
   regionName: process.env.REGION_NAME || 'Кіровоградська обл.',
@@ -78,98 +84,103 @@ const cfg = {
   theme: process.env.THEME === 'dark' ? 'dark' : 'light',
   scale: Number(process.env.SCALE || 2),
   token: process.env.TELEGRAM_BOT_TOKEN,
-  chatId: process.env.TELEGRAM_CHAT_ID,
+  chatId: (process.env.TELEGRAM_CHAT_ID || '').trim(),
   threadId: process.env.TELEGRAM_THREAD_ID || null,
   captionTitle: process.env.CAPTION_TITLE || null,
-  chromePath: process.env.CHROME_PATH || null,
-  // edit — один пост, картинка в нём заменяется; new — каждый раз новый пост
-  postMode: (process.env.POST_MODE || 'edit').trim() === 'new' ? 'new' : 'edit',
-  pin: /^(1|true|yes)$/i.test(process.env.PIN || ''),
   captionGroup: (process.env.CAPTION_GROUP || '').trim() || null,
+  chromePath: process.env.CHROME_PATH || null,
+  postMode: MODES.includes((process.env.POST_MODE || '').trim()) ? process.env.POST_MODE.trim() : 'daily',
+  pin: /^(1|true|yes)$/i.test(process.env.PIN || ''),
 };
 const dryRun = !!args['dry-run'];
 const force = !!args.force;
 
 const dataDir = path.join(root, 'data');
+const stateDir = path.join(root, 'state');
 const outDir = path.join(root, 'out');
+const renderDir = path.join(outDir, 'render');
 const jsonPath = path.join(dataDir, `${cfg.regionId}.json`);
-const sentPath = path.join(root, 'state', 'last-sent.json');
-const messagePath = path.join(root, 'state', 'message.json');
+const diffPath = scheduleDiffPath(dataDir, cfg.regionId);
+const postsPath = path.join(stateDir, 'posts.json');          // daily
+const sentPath = path.join(stateDir, 'last-sent.json');       // edit / new
+const messagePath = path.join(stateDir, 'message.json');      // edit
 await mkdir(path.join(dataDir, 'schedule-diffs'), { recursive: true });
-await mkdir(path.dirname(sentPath), { recursive: true });
+await mkdir(stateDir, { recursive: true });
 
+// ---------- данные ----------
 const input = await readInput(args.in);
 const previous = await readJsonIfPresent(jsonPath);
 const current = buildRegionJson({
   input, previous, regionId: cfg.regionId, regionName: cfg.regionName, groups: cfg.groups,
 });
-
-const lastSent = await readJsonIfPresent(sentPath);
-const changed = lastSent?.contentHash !== current.meta.contentHash
-  || lastSent?.attentionHash !== current.meta.attentionHash;
-// Отметки «+ добавлено / − отменено» относительно последней опубликованной версии.
-// Пока отправка не прошла, всё пишется во временную папку out/render,
-// а в data/ попадает только после успешной публикации.
-const diffPath = scheduleDiffPath(dataDir, cfg.regionId);
+// Отметки «+ / −» относительно последней опубликованной версии
 const savedDiff = (await readJsonIfPresent(diffPath)) || {};
 const diff = previous ? compareSchedules(previous, current, savedDiff) : {};
 
-// ---------- подпись ----------
 const today = kyivToday();
-const days = Object.keys(current.fact.data).map(e => ({ epoch: e, date: epochToDate(e) }));
-// Подпись как у СвітлоБота — когда публикуется карточка одной очереди
+const allKeys = Object.keys(current.preset.sch_names);
+const cardKeys = cfg.cardGroups.includes('all')
+  ? allKeys
+  : cfg.cardGroups.map(toGpv).filter(k => allKeys.includes(k));
 const captionGroup = cfg.captionGroup
-  || (cfg.send.includes('cards') && cfg.cardGroups.length === 1 && cfg.cardGroups[0] !== 'all' ? cfg.cardGroups[0] : null);
-let caption;
-if (captionGroup) {
-  caption = buildGroupCaption({
-    data: current, gpvKey: `GPV${captionGroup.replace(/^GPV/i, '')}`, today,
-    title: cfg.captionTitle || 'Розклад:', attention: current.attention,
+  || (cfg.send.includes('cards') && cardKeys.length === 1 && !cfg.cardGroups.includes('all') ? cardKeys[0] : null);
+// Какие очереди видны на картинке — только их изменения считаются изменением поста
+const visibleKeys = cfg.send.includes('overview') ? allKeys : cardKeys;
+
+const dayList = Object.keys(current.fact.data).sort().map(epoch => ({ epoch, date: epochToDate(epoch) }));
+
+// JSON только с выбранными днями (из него рисуются картинки и подпись)
+function viewOf(data, epochs) {
+  const v = structuredClone(data);
+  v.fact.data = Object.fromEntries(epochs.map(e => [e, data.fact.data[e]]));
+  return v;
+}
+
+function dayHash(epoch) {
+  const day = current.fact.data[epoch] || {};
+  return sha({ day: Object.fromEntries(visibleKeys.map(k => [k, day[k]])), attention: current.attention });
+}
+
+function captionFor(data, epochs, now = new Date()) {
+  const view = viewOf(data, epochs);
+  if (captionGroup) {
+    return buildGroupCaption({
+      data: view, gpvKey: captionGroup, today, now,
+      title: cfg.captionTitle || 'Розклад:', attention: data.attention,
+    });
+  }
+  const parts = epochs.map(e => {
+    const date = epochToDate(e);
+    const [y, m, d] = date.split('-');
+    return `${dayLabel(date, today)} ${d}.${m}.${y}`.trim();
   });
-} else {
-  const dayNames = days.map(d => d.date === today ? 'сьогодні' : 'завтра').join(' і ');
-  caption = [
+  return [
     escapeHtml(cfg.captionTitle || `⚡️ Графік відключень (${cfg.regionName})`),
-    `На ${dayNames}. Оновлено: ${escapeHtml(current.fact.update)}`,
-    current.attention ? `\n${escapeHtml(current.attention)}` : null,
+    `Графік ${parts.join(' і ')}. Оновлено: ${escapeHtml(data.fact.update)}`,
+    data.attention ? `\n${escapeHtml(data.attention)}` : null,
   ].filter(Boolean).join('\n').slice(0, 1024);
 }
 
-// График тот же, но изменилась подпись (закончилось отключение — его надо зачеркнуть):
-// меняем только подпись, картинку не трогаем
-if (!changed && !force && !dryRun) {
-  const saved = await readJsonIfPresent(messagePath);
-  if (cfg.postMode === 'edit' && saved?.messageId && lastSent?.caption !== caption) {
-    try {
-      const r = await editCaption({ token: cfg.token, chatId: cfg.chatId, messageId: saved.messageId, caption });
-      if (r !== 'missing') {
-        await writeFile(sentPath, JSON.stringify({ ...lastSent, caption, at: new Date().toISOString() }, null, 2));
-        console.log(`[OK] Telegram: подпись поста #${saved.messageId} обновлена`);
-        process.exit(0);
-      }
-    } catch (e) {
-      console.error(`[ERROR] Не удалось обновить подпись: ${e.message}`);
-      process.exit(1);
-    }
-  }
-  console.log('[OK] График не изменился — ничего не отправляю (используйте --force, чтобы отправить всё равно)');
-  process.exit(0);
+// ---------- рендер (браузер запускается только если нужна картинка) ----------
+let browser = null;
+let server = null;
+let baseURL = null;
+
+async function ensureBrowser() {
+  if (browser) return;
+  const { chromium } = await import('playwright');
+  browser = await chromium.launch({ headless: true, ...(cfg.chromePath ? { executablePath: cfg.chromePath } : {}) });
+  ({ server, baseURL } = await startStaticServer(root));
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(path.join(renderDir, 'schedule-diffs'), { recursive: true });
 }
 
-// ---------- рендер ----------
-const { chromium } = await import('playwright');
-const browser = await chromium.launch({ headless: true, ...(cfg.chromePath ? { executablePath: cfg.chromePath } : {}) });
-const { server, baseURL } = await startStaticServer(root);
-await rm(outDir, { recursive: true, force: true });
-const renderDir = path.join(outDir, 'render');
-const renderJson = path.join(renderDir, `${cfg.regionId}.json`);
-await mkdir(path.join(renderDir, 'schedule-diffs'), { recursive: true });
-await writeFile(renderJson, JSON.stringify(current, null, 2));
-await writeFile(scheduleDiffPath(renderDir, cfg.regionId), JSON.stringify(diff, null, 2));
+async function closeBrowser() {
+  if (browser) await browser.close();
+  if (server) server.close();
+}
 
-const images = [];
-
-async function combineImages(browser, files, out) {
+async function combineImages(files, out) {
   const srcs = await Promise.all(files.map(async f => `data:image/png;base64,${(await readFile(f)).toString('base64')}`));
   const bg = cfg.theme === 'dark' ? '#0b0d12' : '#f6f8fb';
   const page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -190,91 +201,249 @@ async function combineImages(browser, files, out) {
   await page.close();
 }
 
-async function render(html, out, extra = {}) {
-  await renderPage({
-    browser, baseURL, projectRoot: root, jsonPath: renderJson,
-    htmlPath: path.join(root, 'templates', 'html', html),
-    outPath: out, theme: cfg.theme, deviceScaleFactor: cfg.scale,
-    gpvKey: extra.gpv || null, dayArg: extra.day || null,
-  });
-  console.log(`[OK] ${path.relative(root, out)}`);
-  return out;
-}
+/**
+ * Рисует картинки для выбранных дней. Возвращает список PNG.
+ * combine=true — склеить в одну картинку (для поста из одного фото).
+ */
+async function renderDays(epochs, tag, combine) {
+  await ensureBrowser();
+  const view = viewOf(current, epochs);
+  // Пост одного дня: шаблон рисует строку «сегодня» по fact.today — ставим туда этот день,
+  // иначе в посте на завтра появится пустая строка «Дані графіка відсутні»
+  const single = epochs.length === 1;
+  if (single) view.fact.today = Number(epochs[0]);
+  const dates = epochs.map(epochToDate);
+  const viewDiff = Object.fromEntries(Object.entries(diff).filter(([d]) => dates.includes(d)));
+  const json = path.join(renderDir, `${cfg.regionId}-${tag}.json`);
+  await save(json, view);
+  await save(scheduleDiffPath(renderDir, `${cfg.regionId}-${tag}`), viewDiff);
 
-try {
+  const render = async (html, out, extra = {}) => {
+    await renderPage({
+      browser, baseURL, projectRoot: root, jsonPath: json,
+      htmlPath: path.join(root, 'templates', 'html', html),
+      outPath: out, theme: cfg.theme, deviceScaleFactor: cfg.scale,
+      gpvKey: extra.gpv || null, dayArg: extra.day || null,
+    });
+    console.log(`[OK] ${path.relative(root, out)}`);
+    return out;
+  };
+
+  const images = [];
   if (cfg.send.includes('overview')) {
-    for (const d of days) {
-      const day = d.date === today ? null : 'tomorrow';
-      images.push(await render('groups-template.html', path.join(outDir, `all-${d.date}.png`), { day }));
+    for (const e of epochs) {
+      const date = epochToDate(e);
+      images.push(await render('groups-template.html', path.join(outDir, `all-${date}.png`),
+        { day: single || date === today ? null : 'tomorrow' }));
     }
   }
   if (cfg.send.includes('cards')) {
-    const allKeys = Object.keys(current.preset.sch_names);
-    const keys = cfg.cardGroups.includes('all')
-      ? allKeys
-      : cfg.cardGroups.map(g => `GPV${g.replace(/^GPV/i, '')}`).filter(k => allKeys.includes(k));
-    for (const key of keys) {
-      images.push(await render('emergency-template.html', path.join(outDir, `${gpvFile(key)}.png`), { gpv: key }));
+    for (const key of cardKeys) {
+      images.push(await render('emergency-template.html', path.join(outDir, `${gpvFile(key)}-${tag}.png`), { gpv: key }));
     }
   }
-  // В режиме «один пост» все картинки склеиваются в одну (сегодня + завтра и т.д.)
-  if (cfg.postMode === 'edit' && images.length > 1) {
-    const combined = path.join(outDir, 'post.png');
-    await combineImages(browser, images, combined);
-    images.splice(0, images.length, combined);
+  if (images.length === 0) throw new Error('Нечего рисовать: проверьте SEND');
+  if (combine && images.length > 1) {
+    const combined = path.join(outDir, `post-${tag}.png`);
+    await combineImages(images, combined);
     console.log(`[OK] ${path.relative(root, combined)} (склеено)`);
+    return [combined];
   }
-} finally {
-  await browser.close();
-  server.close();
+  return images;
 }
 
-// ---------- отправка ----------
-if (dryRun) {
-  console.log(`[DRY-RUN] Картинки в ${path.relative(root, outDir)}/ (состояние не сохранено), подпись:\n${caption}`);
-  process.exit(0);
-}
-if (!cfg.token || !cfg.chatId) {
-  console.error('[ERROR] Нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID в .env');
-  process.exit(1);
-}
-if (images.length === 0) {
-  console.error('[ERROR] Нечего отправлять: проверьте SEND в .env');
-  process.exit(1);
+function requireTelegram() {
+  if (!cfg.token || !cfg.chatId) {
+    console.error('[ERROR] Нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID');
+    process.exit(1);
+  }
 }
 
-let report;
+const tg = { token: cfg.token, chatId: cfg.chatId, threadId: cfg.threadId };
+
+async function persistData() {
+  await save(jsonPath, current);
+  await save(diffPath, diff);
+}
+
+function fail(e) {
+  console.error(`[ERROR] Telegram: ${e.message}`);
+  console.error('        Проверьте токен, TELEGRAM_CHAT_ID и что бот — админ канала. Следующий запуск попробует снова.');
+  process.exitCode = 1;
+}
+
+// =====================================================================
+// Режим daily: свой пост на каждый день
+// =====================================================================
+async function runDaily() {
+  let state = (await readJsonIfPresent(postsPath)) || { chatId: cfg.chatId, days: {}, pinned: null };
+  if (String(state.chatId) !== String(cfg.chatId)) {
+    console.log('[INFO] Сменился канал — начинаю новые посты');
+    state = { chatId: cfg.chatId, days: {}, pinned: null };
+  }
+  // Переход со старого режима «один пост»: тот пост становится постом сегодняшнего дня
+  if (!Object.keys(state.days).length) {
+    const legacy = await readJsonIfPresent(messagePath);
+    if (legacy?.messageId && String(legacy.chatId) === String(cfg.chatId)) {
+      state.days[today] = { messageId: legacy.messageId, hash: null, caption: null };
+      state.pinned = legacy.messageId;
+    }
+  }
+
+  // Что делать с каждым днём
+  const plan = [];
+  for (const { epoch, date } of dayList) {
+    const s = state.days[date];
+    const hash = dayHash(epoch);
+    const caption = captionFor(current, [epoch]);
+    if (!s?.messageId) plan.push({ action: 'new', epoch, date, hash, caption });
+    else if (s.hash !== hash || force) plan.push({ action: 'media', epoch, date, hash, caption });
+    else if (s.caption !== caption) plan.push({ action: 'caption', epoch, date, hash, caption });
+  }
+  // Прошлые дни: один раз дописать подпись (зачеркнуть всё) и больше не трогать
+  for (const [date, s] of Object.entries(state.days)) {
+    if (date >= today || s.final || !s.messageId) continue;
+    const epoch = Object.keys(previous?.fact?.data || {}).find(e => epochToDate(e) === date);
+    if (!epoch) { s.final = true; continue; }
+    const caption = captionFor(previous, [epoch]);
+    if (caption !== s.caption) plan.push({ action: 'final', epoch, date, caption });
+    else s.final = true;
+  }
+
+  if (!plan.length) {
+    await save(postsPath, state);
+    console.log('[OK] Ничего не изменилось — в канал ничего не отправляю');
+    return;
+  }
+  for (const p of plan) console.log(`[PLAN] ${p.date}: ${{ new: 'новый пост', media: 'заменить картинку', caption: 'обновить подпись', final: 'финальная подпись (день прошёл)' }[p.action]}`);
+
+  if (dryRun) {
+    for (const p of plan.filter(p => p.action === 'new' || p.action === 'media')) {
+      await renderDays([p.epoch], p.date, true);
+      console.log(`[DRY-RUN] Подпись ${p.date}:\n${p.caption}\n`);
+    }
+    console.log('[DRY-RUN] Ничего не отправлено, состояние не сохранено');
+    return;
+  }
+  requireTelegram();
+
+  let allOk = true;
+  for (const p of plan) {
+    try {
+      const s = state.days[p.date] || {};
+      if (p.action === 'final' || p.action === 'caption') {
+        const r = await editCaption({ ...tg, messageId: s.messageId, caption: p.caption });
+        if (r === 'missing') {
+          console.warn(`[WARN] Пост ${p.date} #${s.messageId} не найден (удалён?)`);
+          if (p.action === 'caption') { delete state.days[p.date]; allOk = false; } // опубликуется заново в следующий запуск
+          else s.final = true;
+        } else {
+          s.caption = p.caption;
+          if (p.action === 'final') s.final = true;
+          console.log(`[OK] ${p.date}: подпись поста #${s.messageId} обновлена`);
+        }
+      } else {
+        const [file] = await renderDays([p.epoch], p.date, true);
+        let messageId = s.messageId;
+        let isNew = p.action === 'new';
+        if (!isNew) {
+          const r = await editPhoto({ ...tg, messageId, file, caption: p.caption });
+          if (r === 'missing') {
+            console.warn(`[WARN] Пост ${p.date} #${messageId} не найден (удалён?) — публикую заново`);
+            isNew = true;
+          } else {
+            console.log(`[OK] ${p.date}: картинка в посте #${messageId} заменена`);
+          }
+        }
+        if (isNew) {
+          const msg = await sendPhoto({ ...tg, file, caption: p.caption });
+          messageId = msg.message_id;
+          console.log(`[OK] ${p.date}: опубликован новый пост #${messageId}`);
+          if (cfg.pin) {
+            await pinMessage({ ...tg, messageId });
+            if (state.pinned && state.pinned !== messageId) await unpinMessage({ ...tg, messageId: state.pinned });
+            state.pinned = messageId;
+          }
+        }
+        state.days[p.date] = { messageId, hash: p.hash, caption: p.caption };
+      }
+    } catch (e) {
+      fail(e);
+      allOk = false;
+      break;
+    } finally {
+      await save(postsPath, state); // сохраняем после каждого шага, чтобы не было дублей
+    }
+  }
+
+  // Храним в состоянии последние 14 дней (сами посты в канале не удаляются)
+  const cutoff = new Date(Date.now() - 14 * 86400e3).toISOString().slice(0, 10);
+  for (const d of Object.keys(state.days)) if (d < cutoff) delete state.days[d];
+  await save(postsPath, state);
+  if (allOk) await persistData();
+}
+
+// =====================================================================
+// Режимы edit (один пост) и new (каждый раз новый пост)
+// =====================================================================
+async function runSingle() {
+  const epochs = dayList.map(d => d.epoch);
+  const contentHash = sha({ days: epochs.map(dayHash) });
+  const caption = captionFor(current, epochs);
+  const lastSent = await readJsonIfPresent(sentPath);
+  const changed = lastSent?.contentHash !== contentHash;
+
+  if (!changed && !force && !dryRun) {
+    const saved = await readJsonIfPresent(messagePath);
+    if (cfg.postMode === 'edit' && saved?.messageId && lastSent?.caption !== caption) {
+      requireTelegram();
+      try {
+        const r = await editCaption({ ...tg, messageId: saved.messageId, caption });
+        if (r !== 'missing') {
+          await save(sentPath, { ...lastSent, caption, at: new Date().toISOString() });
+          console.log(`[OK] Подпись поста #${saved.messageId} обновлена`);
+          return;
+        }
+      } catch (e) { return fail(e); }
+    }
+    console.log('[OK] Ничего не изменилось — в канал ничего не отправляю');
+    return;
+  }
+
+  const images = await renderDays(epochs, 'all', cfg.postMode === 'edit');
+  if (dryRun) {
+    console.log(`[DRY-RUN] Картинки в out/, подпись:\n${caption}`);
+    return;
+  }
+  requireTelegram();
+  try {
+    if (cfg.postMode === 'edit') {
+      const saved = await readJsonIfPresent(messagePath);
+      let done = false;
+      if (saved?.messageId && String(saved.chatId) === String(cfg.chatId)) {
+        const r = await editPhoto({ ...tg, messageId: saved.messageId, file: images[0], caption });
+        if (r !== 'missing') { done = true; console.log(`[OK] Картинка в посте #${saved.messageId} заменена`); }
+        else console.warn(`[WARN] Пост #${saved.messageId} не найден — публикую новый`);
+      }
+      if (!done) {
+        const msg = await sendPhoto({ ...tg, file: images[0], caption });
+        await save(messagePath, { chatId: cfg.chatId, messageId: msg.message_id });
+        if (cfg.pin) await pinMessage({ ...tg, messageId: msg.message_id });
+        console.log(`[OK] Опубликован новый пост #${msg.message_id}`);
+      }
+    } else {
+      await sendImages({ ...tg, files: images, caption });
+      console.log(`[OK] Опубликован новый пост (картинок: ${images.length})`);
+    }
+  } catch (e) { return fail(e); }
+  await save(sentPath, { contentHash, caption, at: new Date().toISOString() });
+  await persistData();
+}
+
+// ---------- запуск ----------
 try {
-  if (cfg.postMode === 'edit') {
-    report = await publishSinglePost(images[0]);
-  } else {
-    await sendImages({ token: cfg.token, chatId: cfg.chatId, threadId: cfg.threadId, files: images, caption });
-    report = `новый пост, картинок: ${images.length}`;
-  }
-} catch (e) {
-  console.error(`[ERROR] Не удалось отправить в Telegram: ${e.message}`);
-  console.error('        Проверьте токен, TELEGRAM_CHAT_ID и что бот — админ канала. Состояние не сохранено, следующий запуск попробует снова.');
-  process.exit(1);
+  if (cfg.postMode === 'daily') await runDaily();
+  else await runSingle();
+} finally {
+  await closeBrowser();
 }
-
-async function publishSinglePost(file) {
-  const saved = await readJsonIfPresent(messagePath);
-  if (saved?.messageId && String(saved.chatId) === String(cfg.chatId)) {
-    const r = await editPhoto({ token: cfg.token, chatId: cfg.chatId, messageId: saved.messageId, file, caption });
-    if (r !== 'missing') return `картинка в посте #${saved.messageId} заменена`;
-    console.warn(`[WARN] Пост #${saved.messageId} не найден (удалён?) — публикую новый`);
-  }
-  const msg = await sendPhoto({ token: cfg.token, chatId: cfg.chatId, threadId: cfg.threadId, file, caption });
-  await writeFile(messagePath, JSON.stringify({ chatId: cfg.chatId, messageId: msg.message_id }, null, 2));
-  if (cfg.pin) await pinMessage({ token: cfg.token, chatId: cfg.chatId, messageId: msg.message_id });
-  return `опубликован новый пост #${msg.message_id}`;
-}
-await writeFile(jsonPath, JSON.stringify(current, null, 2));
-await writeFile(diffPath, JSON.stringify(diff, null, 2));
-await writeFile(sentPath, JSON.stringify({
-  contentHash: current.meta.contentHash,
-  attentionHash: current.meta.attentionHash,
-  caption,
-  at: new Date().toISOString(),
-}, null, 2));
-console.log(`[OK] Telegram: ${report}`);
