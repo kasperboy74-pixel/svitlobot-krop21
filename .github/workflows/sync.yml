@@ -74,11 +74,11 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          REGION_NAME: "Кіровоградська обл."
+          REGION_NAME: "м. Кропивницький"
           POST_MODE: edit        # edit — один пост, картинка в нём меняется; new — каждый раз новый пост
           PIN: "true"            # закрепить пост в канале (нужно право «Закреплять сообщения»)
-          SEND: cards
-          CARD_GROUPS: "2.1"
+          SEND: cards            # overview — все очереди; cards — карточка очереди
+          CARD_GROUPS: "2.1"     # какая очередь (подпись «Розклад:» строится по ней)
         run: node publish.mjs --in parsed.json
 
       - name: Save published state
