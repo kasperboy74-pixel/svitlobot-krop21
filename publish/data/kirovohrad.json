@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-07T07:31:03.538Z",
+  "lastUpdated": "2026-12-07T10:01:05.615Z",
   "fact": {
     "data": {
       "1796594400": {
@@ -508,7 +508,7 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-07T07:31:03.538Z",
+    "at": "2026-12-07T10:01:05.615Z",
     "attempt": 1
   },
   "meta": {
