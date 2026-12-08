@@ -13,56 +13,40 @@
       "210": "added"
     },
     "GPV2.1": {
-      "360": "added",
-      "390": "added",
-      "420": "added",
-      "450": "added"
+      "360": "removed",
+      "390": "removed",
+      "420": "removed",
+      "450": "removed"
     },
     "GPV2.2": {
-      "120": "added",
-      "150": "added",
-      "180": "added",
-      "210": "added"
+      "360": "removed",
+      "390": "removed",
+      "420": "removed",
+      "450": "removed"
     },
     "GPV3.1": {
-      "120": "added",
-      "150": "added",
-      "180": "added",
-      "210": "added",
-      "360": "added",
-      "390": "added",
-      "420": "added",
-      "450": "added"
+      "120": "removed",
+      "150": "removed",
+      "180": "removed",
+      "210": "removed"
     },
     "GPV3.2": {
-      "120": "added",
-      "150": "added",
-      "180": "added",
-      "210": "added",
-      "360": "added",
-      "390": "added",
-      "420": "added",
-      "450": "added"
+      "120": "removed",
+      "150": "removed",
+      "180": "removed",
+      "210": "removed"
     },
     "GPV4.1": {
-      "0": "added",
-      "30": "added",
-      "60": "added",
-      "90": "added",
-      "240": "added",
-      "270": "added",
-      "300": "added",
-      "330": "added"
+      "240": "removed",
+      "270": "removed",
+      "300": "removed",
+      "330": "removed"
     },
     "GPV4.2": {
-      "0": "added",
-      "30": "added",
-      "60": "added",
-      "90": "added",
-      "240": "added",
-      "270": "added",
-      "300": "added",
-      "330": "added"
+      "240": "removed",
+      "270": "removed",
+      "300": "removed",
+      "330": "removed"
     },
     "GPV5.1": {
       "0": "added",
@@ -81,14 +65,7 @@
       "90": "added"
     },
     "GPV6.1": {
-      "0": "added",
-      "30": "added",
-      "60": "added",
-      "90": "added",
-      "240": "added",
-      "270": "added",
-      "300": "added",
-      "330": "added"
+      "90": "removed"
     },
     "GPV6.2": {
       "240": "added",
