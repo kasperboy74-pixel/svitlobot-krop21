@@ -24,20 +24,18 @@
       "810": "added"
     },
     "GPV4.1": {
-      "1080": "added",
-      "1110": "added"
+      "1110": "removed"
     },
     "GPV4.2": {
-      "1080": "added",
-      "1110": "added"
+      "1110": "removed"
     },
     "GPV5.1": {
-      "1140": "added",
-      "1170": "added"
+      "1140": "removed",
+      "1170": "removed"
     },
     "GPV5.2": {
-      "1140": "added",
-      "1170": "added"
+      "1140": "removed",
+      "1170": "removed"
     },
     "GPV6.1": {
       "900": "added",
