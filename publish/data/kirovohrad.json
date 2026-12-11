@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-10T22:01:09.802Z",
+  "lastUpdated": "2026-12-11T06:01:13.957Z",
   "fact": {
     "data": {
       "1796940000": {
@@ -38,8 +38,8 @@
           "4": "no",
           "5": "yes",
           "6": "yes",
-          "7": "yes",
-          "8": "yes",
+          "7": "second",
+          "8": "no",
           "9": "yes",
           "10": "yes",
           "11": "no",
@@ -113,7 +113,7 @@
           "1": "yes",
           "2": "yes",
           "3": "no",
-          "4": "no",
+          "4": "yes",
           "5": "yes",
           "6": "yes",
           "7": "no",
@@ -139,7 +139,7 @@
           "1": "yes",
           "2": "yes",
           "3": "no",
-          "4": "no",
+          "4": "yes",
           "5": "yes",
           "6": "yes",
           "7": "no",
@@ -166,8 +166,8 @@
           "2": "no",
           "3": "yes",
           "4": "yes",
-          "5": "no",
-          "6": "no",
+          "5": "yes",
+          "6": "yes",
           "7": "yes",
           "8": "yes",
           "9": "no",
@@ -192,8 +192,8 @@
           "2": "no",
           "3": "yes",
           "4": "yes",
-          "5": "no",
-          "6": "no",
+          "5": "yes",
+          "6": "yes",
           "7": "yes",
           "8": "yes",
           "9": "no",
@@ -319,7 +319,7 @@
         }
       }
     },
-    "update": "10.12.2026 23:32",
+    "update": "11.12.2026 06:32",
     "today": 1796940000
   },
   "preset": {
@@ -500,7 +500,7 @@
       "GPV6.1": {},
       "GPV6.2": {}
     },
-    "updateFact": "10.12.2026 23:32"
+    "updateFact": "11.12.2026 06:32"
   },
   "attention": null,
   "lastUpdateStatus": {
@@ -508,12 +508,12 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-10T22:01:09.802Z",
+    "at": "2026-12-11T06:01:13.957Z",
     "attempt": 1
   },
   "meta": {
     "schemaVersion": "1.0.0",
-    "contentHash": "64b147580aaace8faf2b4b5d39fdd6d0ad2807aa07c8004c41bd72a241970de9",
+    "contentHash": "d5cfe0e6e84d119fad8972ff435e9fe179a6867b26fbdc58fab96266a259d608",
     "attentionHash": null
   }
 }
