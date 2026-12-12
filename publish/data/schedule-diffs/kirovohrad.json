@@ -1,1 +1,52 @@
-{}
+{
+  "2026-12-12": {
+    "GPV1.1": {
+      "120": "removed",
+      "150": "removed",
+      "180": "removed",
+      "210": "removed"
+    },
+    "GPV1.2": {
+      "120": "removed",
+      "150": "removed",
+      "180": "removed",
+      "210": "removed"
+    },
+    "GPV2.1": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed",
+      "450": "removed"
+    },
+    "GPV2.2": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed",
+      "450": "removed"
+    },
+    "GPV3.2": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed",
+      "450": "removed"
+    },
+    "GPV5.1": {
+      "240": "removed",
+      "270": "removed",
+      "300": "removed",
+      "330": "removed"
+    },
+    "GPV5.2": {
+      "240": "removed",
+      "270": "removed",
+      "300": "removed",
+      "330": "removed"
+    },
+    "GPV6.1": {
+      "90": "removed"
+    },
+    "GPV6.2": {
+      "90": "removed"
+    }
+  }
+}
