@@ -13,14 +13,8 @@
       "90": "added"
     },
     "GPV2.1": {
-      "0": "added",
-      "30": "added",
-      "60": "added",
-      "90": "added",
-      "240": "added",
-      "270": "added",
-      "300": "added",
-      "330": "added"
+      "300": "removed",
+      "330": "removed"
     },
     "GPV2.2": {
       "0": "added",
