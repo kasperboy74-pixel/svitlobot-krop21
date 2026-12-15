@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-14T22:01:21.587Z",
+  "lastUpdated": "2026-12-15T00:01:17.978Z",
   "fact": {
     "data": {
       "1797285600": {
@@ -113,7 +113,7 @@
           "1": "no",
           "2": "no",
           "3": "yes",
-          "4": "no",
+          "4": "yes",
           "5": "no",
           "6": "no",
           "7": "yes",
@@ -138,7 +138,7 @@
         "GPV3.2": {
           "1": "no",
           "2": "no",
-          "3": "no",
+          "3": "yes",
           "4": "yes",
           "5": "no",
           "6": "no",
@@ -162,7 +162,7 @@
           "24": "yes"
         },
         "GPV4.1": {
-          "1": "no",
+          "1": "first",
           "2": "yes",
           "3": "no",
           "4": "no",
@@ -189,7 +189,7 @@
         },
         "GPV4.2": {
           "1": "yes",
-          "2": "no",
+          "2": "yes",
           "3": "no",
           "4": "no",
           "5": "yes",
@@ -218,7 +218,7 @@
           "2": "yes",
           "3": "no",
           "4": "no",
-          "5": "no",
+          "5": "yes",
           "6": "yes",
           "7": "yes",
           "8": "yes",
@@ -245,7 +245,7 @@
           "3": "no",
           "4": "no",
           "5": "yes",
-          "6": "no",
+          "6": "yes",
           "7": "no",
           "8": "no",
           "9": "yes",
@@ -319,7 +319,7 @@
         }
       }
     },
-    "update": "14.12.2026 23:33",
+    "update": "15.12.2026 00:39",
     "today": 1797285600
   },
   "preset": {
@@ -500,7 +500,7 @@
       "GPV6.1": {},
       "GPV6.2": {}
     },
-    "updateFact": "14.12.2026 23:33"
+    "updateFact": "15.12.2026 00:39"
   },
   "attention": null,
   "lastUpdateStatus": {
@@ -508,12 +508,12 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-14T22:01:21.587Z",
+    "at": "2026-12-15T00:01:17.978Z",
     "attempt": 1
   },
   "meta": {
     "schemaVersion": "1.0.0",
-    "contentHash": "94bd89f7f116df8fef60837d8afad2578a3eceaf1288763ed99b36630e84d5c2",
+    "contentHash": "f7a61eadf032de050ab70e8f0499ce5f02f5933400d4f2f51854e391fa6300b8",
     "attentionHash": null
   }
 }
