@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-15T23:01:17.786Z",
+  "lastUpdated": "2026-12-16T04:01:16.841Z",
   "fact": {
     "data": {
       "1797372000": {
@@ -10,8 +10,8 @@
           "2": "no",
           "3": "yes",
           "4": "yes",
-          "5": "no",
-          "6": "no",
+          "5": "yes",
+          "6": "yes",
           "7": "yes",
           "8": "yes",
           "9": "no",
@@ -114,8 +114,8 @@
           "2": "no",
           "3": "yes",
           "4": "yes",
-          "5": "no",
-          "6": "no",
+          "5": "yes",
+          "6": "yes",
           "7": "yes",
           "8": "yes",
           "9": "no",
@@ -217,7 +217,7 @@
           "1": "yes",
           "2": "yes",
           "3": "no",
-          "4": "no",
+          "4": "yes",
           "5": "yes",
           "6": "yes",
           "7": "no",
@@ -269,11 +269,11 @@
           "1": "yes",
           "2": "yes",
           "3": "no",
-          "4": "no",
+          "4": "first",
           "5": "yes",
           "6": "yes",
-          "7": "no",
-          "8": "no",
+          "7": "yes",
+          "8": "yes",
           "9": "yes",
           "10": "yes",
           "11": "no",
@@ -298,8 +298,8 @@
           "4": "no",
           "5": "yes",
           "6": "yes",
-          "7": "no",
-          "8": "no",
+          "7": "yes",
+          "8": "yes",
           "9": "yes",
           "10": "yes",
           "11": "no",
@@ -319,7 +319,7 @@
         }
       }
     },
-    "update": "16.12.2026 00:43",
+    "update": "16.12.2026 05:48",
     "today": 1797372000
   },
   "preset": {
@@ -500,7 +500,7 @@
       "GPV6.1": {},
       "GPV6.2": {}
     },
-    "updateFact": "16.12.2026 00:43"
+    "updateFact": "16.12.2026 05:48"
   },
   "attention": null,
   "lastUpdateStatus": {
@@ -508,12 +508,12 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-15T23:01:17.786Z",
+    "at": "2026-12-16T04:01:16.841Z",
     "attempt": 1
   },
   "meta": {
     "schemaVersion": "1.0.0",
-    "contentHash": "7daa83bf7264d8f0716135a3b3a2a5f737ec2b8df49215d071e7cbd8f3f2aead",
+    "contentHash": "b197fe7bcdb0e549c4a1b54a90066cf65bfccd33743f77a72a284750bf4279e5",
     "attentionHash": null
   }
 }
