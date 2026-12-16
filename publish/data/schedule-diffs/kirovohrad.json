@@ -47,17 +47,14 @@
       "990": "added"
     },
     "GPV6.1": {
-      "210": "removed",
-      "360": "removed",
-      "390": "removed",
-      "420": "removed",
-      "450": "removed"
+      "390": "added",
+      "420": "added",
+      "450": "added"
     },
     "GPV6.2": {
-      "360": "removed",
-      "390": "removed",
-      "420": "removed",
-      "450": "removed"
+      "390": "added",
+      "420": "added",
+      "450": "added"
     }
   }
 }
