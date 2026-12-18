@@ -26,8 +26,10 @@
       "480": "removed"
     },
     "GPV3.2": {
-      "1140": "removed",
-      "1170": "removed"
+      "1200": "removed",
+      "1230": "removed",
+      "1260": "removed",
+      "1290": "removed"
     },
     "GPV4.1": {
       "1320": "removed",
@@ -53,8 +55,10 @@
       "480": "removed"
     },
     "GPV6.2": {
-      "1020": "added",
-      "1050": "added"
+      "1320": "removed",
+      "1350": "removed",
+      "1380": "removed",
+      "1410": "removed"
     }
   }
 }
