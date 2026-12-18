@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-18T12:01:17.229Z",
+  "lastUpdated": "2026-12-18T13:20:54.271Z",
   "fact": {
     "data": {
       "1797544800": {
@@ -76,7 +76,7 @@
           "16": "yes",
           "17": "no",
           "18": "no",
-          "19": "no",
+          "19": "yes",
           "20": "yes",
           "21": "no",
           "22": "no",
@@ -99,7 +99,7 @@
           "13": "no",
           "14": "no",
           "15": "yes",
-          "16": "no",
+          "16": "first",
           "17": "no",
           "18": "no",
           "19": "yes",
@@ -155,7 +155,7 @@
           "17": "no",
           "18": "no",
           "19": "yes",
-          "20": "no",
+          "20": "yes",
           "21": "no",
           "22": "no",
           "23": "yes",
@@ -178,7 +178,7 @@
           "14": "yes",
           "15": "no",
           "16": "no",
-          "17": "no",
+          "17": "yes",
           "18": "yes",
           "19": "no",
           "20": "no",
@@ -309,7 +309,7 @@
           "15": "no",
           "16": "no",
           "17": "yes",
-          "18": "no",
+          "18": "yes",
           "19": "no",
           "20": "no",
           "21": "yes",
@@ -319,7 +319,7 @@
         }
       }
     },
-    "update": "18.12.2026 10:02",
+    "update": "18.12.2026 15:10",
     "today": 1797544800
   },
   "preset": {
@@ -500,7 +500,7 @@
       "GPV6.1": {},
       "GPV6.2": {}
     },
-    "updateFact": "18.12.2026 10:02"
+    "updateFact": "18.12.2026 15:10"
   },
   "attention": null,
   "lastUpdateStatus": {
@@ -508,12 +508,12 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-18T12:01:17.229Z",
+    "at": "2026-12-18T13:20:54.271Z",
     "attempt": 1
   },
   "meta": {
     "schemaVersion": "1.0.0",
-    "contentHash": "f76b7abfcb0f93926537febe13c9beb81ab12112163eab84be42542b5f7b0c4a",
+    "contentHash": "b140873879972d1429e4a5eb1e5d7ff60e0fed0a23b8e5ca5cb8ba22f8dbedaf",
     "attentionHash": null
   }
 }
