@@ -1,12 +1,12 @@
 {
   "2026-12-18": {
     "GPV1.1": {
-      "240": "removed",
-      "270": "removed"
+      "600": "removed",
+      "630": "removed"
     },
     "GPV1.2": {
-      "240": "removed",
-      "270": "removed"
+      "660": "removed",
+      "690": "removed"
     },
     "GPV2.1": {
       "240": "removed",
@@ -43,10 +43,12 @@
       "450": "removed"
     },
     "GPV5.1": {
-      "210": "removed"
+      "720": "removed",
+      "750": "removed"
     },
     "GPV5.2": {
-      "210": "removed"
+      "780": "removed",
+      "810": "removed"
     },
     "GPV6.1": {
       "480": "removed"
