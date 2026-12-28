@@ -1,1 +1,19 @@
-{}
+{
+  "2026-12-28": {
+    "GPV2.2": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed"
+    },
+    "GPV3.1": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed"
+    },
+    "GPV3.2": {
+      "360": "removed",
+      "390": "removed",
+      "420": "removed"
+    }
+  }
+}
