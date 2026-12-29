@@ -1,7 +1,7 @@
 {
   "regionId": "kirovohrad",
   "regionAffiliation": "м. Кропивницький",
-  "lastUpdated": "2026-12-29T10:50:58.170Z",
+  "lastUpdated": "2026-12-29T12:40:52.872Z",
   "fact": {
     "data": {
       "1798495200": {
@@ -47,7 +47,7 @@
           "13": "yes",
           "14": "yes",
           "15": "yes",
-          "16": "yes",
+          "16": "no",
           "17": "yes",
           "18": "yes",
           "19": "yes",
@@ -73,7 +73,7 @@
           "13": "yes",
           "14": "yes",
           "15": "yes",
-          "16": "yes",
+          "16": "no",
           "17": "yes",
           "18": "yes",
           "19": "no",
@@ -319,7 +319,7 @@
         }
       }
     },
-    "update": "29.12.2026 12:49",
+    "update": "29.12.2026 14:38",
     "today": 1798495200
   },
   "preset": {
@@ -500,7 +500,7 @@
       "GPV6.1": {},
       "GPV6.2": {}
     },
-    "updateFact": "29.12.2026 12:49"
+    "updateFact": "29.12.2026 14:38"
   },
   "attention": null,
   "lastUpdateStatus": {
@@ -508,12 +508,12 @@
     "ok": true,
     "code": 200,
     "message": null,
-    "at": "2026-12-29T10:50:58.170Z",
+    "at": "2026-12-29T12:40:52.872Z",
     "attempt": 1
   },
   "meta": {
     "schemaVersion": "1.0.0",
-    "contentHash": "e71be838abca20c0a9f1afd65bde8b31d11e200f7964db4a93429d9ed964029c",
+    "contentHash": "81158273ab2bf0132c4714060cb948586e142c4bc67219bf578b81ecb372da31",
     "attentionHash": null
   }
 }
