@@ -6,6 +6,9 @@
       "180": "removed",
       "210": "removed"
     },
+    "GPV3.1": {
+      "600": "removed"
+    },
     "GPV3.2": {
       "360": "removed",
       "390": "removed",
@@ -17,6 +20,12 @@
       "270": "removed",
       "300": "removed",
       "330": "removed"
+    },
+    "GPV4.2": {
+      "480": "removed",
+      "510": "removed",
+      "540": "removed",
+      "570": "removed"
     },
     "GPV5.2": {
       "0": "removed",
